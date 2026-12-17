@@ -73,11 +73,6 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            if (Telephony.Sms.getDefaultSmsPackage(this) != packageName) {
-                Toast.makeText(this, "请先点击第一步，将本应用设为默认短信应用", Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-
             val isInbox = rbInbox.isChecked
             val uri = if (isInbox) {
                 Uri.parse("content://sms/inbox")
@@ -101,24 +96,34 @@ class MainActivity : AppCompatActivity() {
                 if (inserted != null) {
                     Toast.makeText(this, "写入成功！切回系统短信即可查看", Toast.LENGTH_LONG).show()
                 } else {
-                    Toast.makeText(this, "写入失败，请检查默认短信权限", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "写入失败：请确认手机设置中已将本应用设为默认短信", Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
-                Toast.makeText(this, "出错：${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "写入出错：${e.message}", Toast.LENGTH_LONG).show()
             }
         }
     }
 
+    private fun isDefaultSmsApp(): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = getSystemService(RoleManager::class.java)
+            roleManager.isRoleHeld(RoleManager.ROLE_SMS)
+        } else {
+            Telephony.Sms.getDefaultSmsPackage(this) == packageName
+        }
+    }
+
     private fun requestDefaultSmsApp() {
+        if (isDefaultSmsApp()) {
+            Toast.makeText(this, "已经是默认短信应用了，可以直接写入", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val roleManager = getSystemService(RoleManager::class.java)
-            if (roleManager.isRoleAvailable(RoleManager.ROLE_SMS) &&
-                !roleManager.isRoleHeld(RoleManager.ROLE_SMS)
-            ) {
+            if (roleManager.isRoleAvailable(RoleManager.ROLE_SMS)) {
                 val intent = roleManager.createRequestRoleIntent(RoleManager.ROLE_SMS)
                 startActivityForResult(intent, 1001)
-            } else {
-                Toast.makeText(this, "已经是默认短信应用了", Toast.LENGTH_SHORT).show()
             }
         } else {
             val intent = Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
