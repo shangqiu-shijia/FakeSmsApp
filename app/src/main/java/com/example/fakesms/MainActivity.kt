@@ -16,7 +16,7 @@ import java.util.*
 
 class MainActivity : AppCompatActivity() {
 
-    private val calendar = Calendar.getInstance()
+    private val selectedTimestamps = mutableListOf<Long>()
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -26,44 +26,66 @@ class MainActivity : AppCompatActivity() {
         val btnSetDefault = findViewById<Button>(R.id.btnSetDefault)
         val etPhone = findViewById<EditText>(R.id.etPhone)
         val rbInbox = findViewById<RadioButton>(R.id.rbInbox)
-        val btnPickTime = findViewById<Button>(R.id.btnPickTime)
-        val tvSelectedTime = findViewById<TextView>(R.id.tvSelectedTime)
+        val btnAddTime = findViewById<Button>(R.id.btnAddTime)
+        val btnClearTimes = findViewById<Button>(R.id.btnClearTimes)
+        val tvSelectedTimes = findViewById<TextView>(R.id.tvSelectedTimes)
         val etBody = findViewById<EditText>(R.id.etBody)
         val btnInsert = findViewById<Button>(R.id.btnInsert)
 
-        tvSelectedTime.text = "当前设定时间：${dateFormat.format(calendar.time)}"
+        fun refreshTimesDisplay() {
+            if (selectedTimestamps.isEmpty()) {
+                tvSelectedTimes.text = "已选时间（未添加时默认按当前时间写入 1 条）：\n暂无"
+            } else {
+                val sb = StringBuilder("已选 ${selectedTimestamps.size} 个时间：\n")
+                selectedTimestamps.forEachIndexed { index, ts ->
+                    sb.append("${index + 1}. ${dateFormat.format(Date(ts))}\n")
+                }
+                tvSelectedTimes.text = sb.toString().trimEnd()
+            }
+        }
 
         btnSetDefault.setOnClickListener {
             requestDefaultSmsApp()
         }
 
-        btnPickTime.setOnClickListener {
+        // 每次点击添加一个日期时间
+        btnAddTime.setOnClickListener {
+            val cal = Calendar.getInstance()
             DatePickerDialog(
                 this,
                 { _, year, month, dayOfMonth ->
-                    calendar.set(Calendar.YEAR, year)
-                    calendar.set(Calendar.MONTH, month)
-                    calendar.set(Calendar.DAY_OF_MONTH, dayOfMonth)
+                    cal.set(Calendar.YEAR, year)
+                    cal.set(Calendar.MONTH, month)
+                    cal.set(Calendar.DAY_OF_MONTH, dayOfMonth)
 
                     TimePickerDialog(
                         this,
                         { _, hourOfDay, minute ->
-                            calendar.set(Calendar.HOUR_OF_DAY, hourOfDay)
-                            calendar.set(Calendar.MINUTE, minute)
-                            calendar.set(Calendar.SECOND, 0)
-                            tvSelectedTime.text = "当前设定时间：${dateFormat.format(calendar.time)}"
+                            cal.set(Calendar.HOUR_OF_DAY, hourOfDay)
+                            cal.set(Calendar.MINUTE, minute)
+                            cal.set(Calendar.SECOND, 0)
+                            selectedTimestamps.add(cal.timeInMillis)
+                            refreshTimesDisplay()
                         },
-                        calendar.get(Calendar.HOUR_OF_DAY),
-                        calendar.get(Calendar.MINUTE),
+                        cal.get(Calendar.HOUR_OF_DAY),
+                        cal.get(Calendar.MINUTE),
                         true
                     ).show()
                 },
-                calendar.get(Calendar.YEAR),
-                calendar.get(Calendar.MONTH),
-                calendar.get(Calendar.DAY_OF_MONTH)
+                cal.get(Calendar.YEAR),
+                cal.get(Calendar.MONTH),
+                cal.get(Calendar.DAY_OF_MONTH)
             ).show()
         }
 
+        // 清空已选时间
+        btnClearTimes.setOnClickListener {
+            selectedTimestamps.clear()
+            refreshTimesDisplay()
+            Toast.makeText(this, "已清空时间列表", Toast.LENGTH_SHORT).show()
+        }
+
+        // 批量写入系统短信
         btnInsert.setOnClickListener {
             val phone = etPhone.text.toString().trim()
             val body = etBody.text.toString().trim()
@@ -80,23 +102,43 @@ class MainActivity : AppCompatActivity() {
                 Uri.parse("content://sms/sent")
             }
 
-            val values = ContentValues().apply {
-                put(Telephony.Sms.ADDRESS, phone)
-                put(Telephony.Sms.BODY, body)
-                put(Telephony.Sms.DATE, calendar.timeInMillis)
-                put(Telephony.Sms.READ, 1)
-                put(
-                    Telephony.Sms.TYPE,
-                    if (isInbox) Telephony.Sms.MESSAGE_TYPE_INBOX else Telephony.Sms.MESSAGE_TYPE_SENT
-                )
+            val timesToInsert = if (selectedTimestamps.isEmpty()) {
+                listOf(System.currentTimeMillis())
+            } else {
+                selectedTimestamps.toList()
             }
 
+            var successCount = 0
             try {
-                val inserted = contentResolver.insert(uri, values)
-                if (inserted != null) {
-                    Toast.makeText(this, "写入成功！切回系统短信即可查看", Toast.LENGTH_LONG).show()
+                for (timestamp in timesToInsert) {
+                    val values = ContentValues().apply {
+                        put(Telephony.Sms.ADDRESS, phone)
+                        put(Telephony.Sms.BODY, body)
+                        put(Telephony.Sms.DATE, timestamp)
+                        put(Telephony.Sms.READ, 1)
+                        put(
+                            Telephony.Sms.TYPE,
+                            if (isInbox) Telephony.Sms.MESSAGE_TYPE_INBOX else Telephony.Sms.MESSAGE_TYPE_SENT
+                        )
+                    }
+                    val inserted = contentResolver.insert(uri, values)
+                    if (inserted != null) {
+                        successCount++
+                    }
+                }
+
+                if (successCount > 0) {
+                    Toast.makeText(
+                        this,
+                        "批量写入完成：成功 $successCount / ${timesToInsert.size} 条！切回系统短信即可查看",
+                        Toast.LENGTH_LONG
+                    ).show()
                 } else {
-                    Toast.makeText(this, "写入失败：请确认手机设置中已将本应用设为默认短信", Toast.LENGTH_LONG).show()
+                    Toast.makeText(
+                        this,
+                        "写入失败：请确认手机设置中已将“快信”设为默认短信",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             } catch (e: Exception) {
                 Toast.makeText(this, "写入出错：${e.message}", Toast.LENGTH_LONG).show()
