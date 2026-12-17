@@ -45,20 +45,38 @@
                 android:text="模拟发送（已发送）" />
         </RadioGroup>
 
-        <Button
-            android:id="@+id/btnPickTime"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="选择短信时间（默认当前时间）" />
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnAddTime"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="2"
+                android:text="添加日期时间（可多选）" />
+
+            <Button
+                android:id="@+id/btnClearTimes"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="清空时间" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/tvSelectedTime"
+            android:id="@+id/tvSelectedTimes"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="当前设定时间：未修改"
-            android:textColor="#666666" />
+            android:layout_marginTop="8dp"
+            android:background="#F3F4F6"
+            android:padding="10dp"
+            android:text="已选时间（未添加时默认按当前时间写入 1 条）：\n暂无"
+            android:textColor="#333333"
+            android:textSize="14sp" />
 
         <EditText
             android:id="@+id/etBody"
@@ -74,6 +92,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            android:text="第二步：写入系统短信" />
+            android:text="第二步：批量写入系统短信" />
     </LinearLayout>
 </ScrollView>
