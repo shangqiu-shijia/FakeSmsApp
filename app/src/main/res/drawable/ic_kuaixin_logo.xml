@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 翡翠绿背景 -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+
+    <!-- 白色短信气泡 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,30 L80,30 C84.4,30 88,33.6 88,38 L88,64 C88,68.4 84.4,72 80,72 L48,72 L32,84 L32,72 L28,72 C23.6,72 20,68.4 20,64 L20,38 C20,33.6 23.6,30 28,30 Z" />
+
+    <!-- 气泡内的两行文字横线 -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M34,44 L74,44 L74,49 L34,49 Z M34,55 L62,55 L62,60 L34,60 Z" />
+</vector>
